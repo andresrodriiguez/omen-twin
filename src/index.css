@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #06070B;
+  --glass-bg: rgba(11, 13, 21, 0.72);
+  --glass-elevated: rgba(17, 20, 32, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --accent: #38BDF8;
+  --accent-secondary: #A855F7;
+  --accent-glow: rgba(56, 189, 248, 0.30);
+  --accent-border: rgba(56, 189, 248, 0.38);
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-mode="luces"] {
+  --accent: #38BDF8;
+  --accent-secondary: #C084FC;
+  --accent-glow: rgba(56, 189, 248, 0.32);
+  --accent-border: rgba(125, 211, 252, 0.42);
+}
+
+[data-mode="calor"] {
+  --accent: #EC4899;
+  --accent-secondary: #F97316;
+  --accent-glow: rgba(236, 72, 153, 0.38);
+  --accent-border: rgba(244, 114, 182, 0.48);
+}
+
+[data-mode="rayosx"] {
+  --accent: #22D3EE;
+  --accent-secondary: #60A5FA;
+  --accent-glow: rgba(34, 211, 238, 0.34);
+  --accent-border: rgba(103, 232, 249, 0.44);
+}
+
+[data-mode="explosion"] {
+  --accent: #F59E0B;
+  --accent-secondary: #E2E8F0;
+  --accent-glow: rgba(245, 158, 11, 0.28);
+  --accent-border: rgba(251, 191, 36, 0.42);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-void);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.liquid-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 25, 38, 0.72) 0%,
+    rgba(9, 11, 18, 0.80) 100%
+  );
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 24px 64px -20px rgba(0, 0, 0, 0.85),
+    0 0 38px -18px var(--accent-glow);
+  transition: border-color 420ms ease, box-shadow 420ms ease;
+}
+
+.liquid-glass-pill {
+  background: rgba(12, 15, 24, 0.68);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid var(--accent-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 12px 32px -12px rgba(0, 0, 0, 0.85),
+    0 0 28px -12px var(--accent-glow);
+  transition: border-color 420ms ease, box-shadow 420ms ease;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 16px;
+}
+
+.mode-accent-text {
+  color: var(--accent);
+  transition: color 350ms ease;
+}
+
+.mode-active-btn {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(226, 232, 240, 0.88));
+  color: #06070B;
+  box-shadow: 0 4px 20px -4px var(--accent-glow);
+}
+
+.flir-gradient {
+  background: linear-gradient(90deg, #1E1B4B 0%, #7E22CE 28%, #EC4899 56%, #F97316 80%, #FEF08A 100%);
+}
+
+/* Thin custom scrollbars */
+.omen-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.omen-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.omen-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+.safe-top {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+.safe-bottom {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+/* Custom sleek range slider */
+input[type="range"].omen-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+input[type="range"].omen-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #F8FAFC;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+  cursor: pointer;
+}
+input[type="range"].omen-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #F8FAFC;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
