@@ -25,24 +25,46 @@ import { secureApiRequest, triggerAlertNotification } from '../../hooks/useTelem
 import { fmtCountdown } from '../../utils/format';
 import type { PowerRuleAction } from '../../types/telemetry';
 
-const RGB_PRESETS: Array<{ id: RgbPreset; label: string; grad: string }> = [
-  { id: 'spectrum', label: 'Spectrum', grad: 'from-sky-400 via-violet-400 to-pink-400' },
-  { id: 'cyber', label: 'Cyber Ice', grad: 'from-cyan-400 to-blue-500' },
-  { id: 'crimson', label: 'Crimson', grad: 'from-rose-500 to-orange-400' },
-  { id: 'thermal', label: 'Térmico', grad: 'from-violet-500 via-pink-500 to-amber-400' },
+const RGB_PRESETS: Array<{ id: RgbPreset; label: string; grad: string; zones: [string, string, string, string] }> = [
+  { id: 'spectrum', label: 'Spectrum', grad: 'from-sky-400 via-violet-400 to-pink-400', zones: ['#38BDF8', '#818CF8', '#C084FC', '#EC4899'] },
+  { id: 'cyber', label: 'Cyber Ice', grad: 'from-cyan-400 to-blue-500', zones: ['#06B6D4', '#22D3EE', '#3B82F6', '#60A5FA'] },
+  { id: 'crimson', label: 'Crimson', grad: 'from-rose-500 to-orange-400', zones: ['#EF4444', '#F43F5E', '#EC4899', '#F97316'] },
+  { id: 'thermal', label: 'Térmico', grad: 'from-violet-500 via-pink-500 to-amber-400', zones: ['#7E22CE', '#EC4899', '#F97316', '#FEF08A'] },
 ];
 
 export function ControlsTab() {
   const frame = useMonitorStore(selectActiveFrame);
+  const info = useMonitorStore((s) => s.info);
   const rules = useMonitorStore((s) => s.rules);
   const setRules = useMonitorStore((s) => s.setRules);
   const rgbPreset = useMonitorStore((s) => s.rgbPreset);
   const setRgbPreset = useMonitorStore((s) => s.setRgbPreset);
+  const customRgbZones = useMonitorStore((s) => s.customRgbZones);
+  const setCustomRgbZones = useMonitorStore((s) => s.setCustomRgbZones);
   const alertConfig = useMonitorStore((s) => s.alertConfig);
   const updateAlertConfig = useMonitorStore((s) => s.updateAlertConfig);
   const setConfirmRequest = useMonitorStore((s) => s.setConfirmRequest);
   const setPeaks = useMonitorStore((s) => s.setPeaks);
   const showToast = useMonitorStore((s) => s.showToast);
+
+  const rgbHwReady = Boolean(info?.rgbHardware?.wmiAvailable);
+
+  const syncHardwareRgb = async (zones: [string, string, string, string], label: string, notifyAdminHint = false) => {
+    const res = await secureApiRequest('/api/action/keyboard-rgb', {
+      method: 'POST',
+      actionLabel: label,
+      body: JSON.stringify({ zones }),
+    });
+    if (!res) return;
+    const data = await res.json().catch(() => ({}));
+    if (data.appliedToHardware) {
+      showToast(`${label} aplicado al teclado de tu laptop.`, 'info');
+    } else if (data.requiresAdmin && notifyAdminHint) {
+      showToast('Solo 3D: abre Iniciar-OmenTwin-Admin.bat para sincronizar el teclado físico.', 'warn');
+    } else if (data.error) {
+      showToast(data.error, 'error');
+    }
+  };
 
   const [brightness, setBrightness] = useState(frame?.system.brightnessPct ?? 50);
   const [volume, setVolume] = useState(frame?.system.volumePct ?? 50);
@@ -517,16 +539,37 @@ export function ControlsTab() {
       {/* RGB Presets & Alert Thresholds */}
       <div className="glass-card p-4 space-y-4">
         <div>
-          <div className="flex items-center gap-1.5 text-[15px] font-semibold text-white">
-            <Palette className="h-4 w-4 text-violet-300" />
-            <span>Teclado RGB 3D</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[15px] font-semibold text-white">
+              <Palette className="h-4 w-4 text-violet-300" />
+              <span>Teclado RGB (3D + Laptop)</span>
+            </div>
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${
+                rgbHwReady
+                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                  : 'border-amber-400/35 bg-amber-500/12 text-amber-200'
+              }`}
+            >
+              {rgbHwReady ? 'Laptop sincronizado' : 'Solo 3D · Admin'}
+            </span>
           </div>
+          {!rgbHwReady && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+              Windows protege la interfaz WMI del teclado HP OMEN (<code className="font-mono-tech text-slate-300">hpqBIntM</code>). Abre <strong className="text-slate-200">Iniciar-OmenTwin-Admin.bat</strong> para sincronizar también tu laptop física.
+            </p>
+          )}
           <div className="mt-2.5 grid grid-cols-2 gap-2">
             {RGB_PRESETS.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                onClick={() => setRgbPreset(p.id)}
+                onClick={() => {
+                  setRgbPreset(p.id);
+                  if (rgbHwReady) {
+                    void syncHardwareRgb(p.zones, `Teclado ${p.label}`);
+                  }
+                }}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
                   rgbPreset === p.id
                     ? 'border-white/40 bg-white/12 text-white'
@@ -538,6 +581,41 @@ export function ControlsTab() {
               </button>
             ))}
           </div>
+
+          {/* 4-Zone custom color pickers */}
+          <div className="mt-3 grid grid-cols-4 gap-2">
+            {customRgbZones.map((hex, idx) => (
+              <label
+                key={idx}
+                className="flex flex-col items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 text-[10px] font-medium text-slate-300 cursor-pointer hover:bg-white/[0.07]"
+              >
+                <input
+                  type="color"
+                  value={hex}
+                  onChange={(e) => {
+                    const next: [string, string, string, string] = [...customRgbZones] as [string, string, string, string];
+                    next[idx] = e.target.value.toUpperCase();
+                    setCustomRgbZones(next);
+                  }}
+                  className="h-6 w-full cursor-pointer rounded border-0 bg-transparent p-0"
+                />
+                <span className="font-mono-tech">Z{idx + 1}</span>
+              </label>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void syncHardwareRgb(customRgbZones, 'Sincronizar teclado RGB', true)}
+            className={`mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition cursor-pointer ${
+              rgbHwReady
+                ? 'bg-violet-500/25 text-violet-100 border border-violet-400/40 hover:bg-violet-500/35'
+                : 'bg-white/[0.06] text-slate-200 border border-white/10 hover:bg-white/12'
+            }`}
+          >
+            <Palette className="h-3.5 w-3.5" />
+            Sincronizar con laptop
+          </button>
         </div>
 
         <div className="border-t border-white/[0.07] pt-3">

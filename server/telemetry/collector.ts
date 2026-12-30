@@ -4,6 +4,7 @@ import type {
   FanMetric,
   HardwareInfo,
   RamSlotLive,
+  RgbHardwareStatus,
   TelemetryFrame,
 } from '../types';
 import { HistoryStore } from './history';
@@ -56,6 +57,11 @@ export class TelemetryCollector {
   public readonly rules = new RulesEngine();
 
   private hardware: HardwareInfo;
+  private rgbHardware: RgbHardwareStatus = {
+    supported: true,
+    isAdmin: false,
+    wmiAvailable: false,
+  };
   private latestFrame: TelemetryFrame | null = null;
   private prevCpuTimes: CpuTimesSnapshot[] = readCpuTimes();
   private prevNetBytes: { rx: number; tx: number; ts: number } | null = null;
@@ -98,6 +104,10 @@ export class TelemetryCollector {
     return this.hardware;
   }
 
+  public getRgbHardware(): RgbHardwareStatus {
+    return this.rgbHardware;
+  }
+
   public getLatestFrame(): TelemetryFrame | null {
     return this.latestFrame;
   }
@@ -107,11 +117,17 @@ export class TelemetryCollector {
     try {
       const resp = await this.ps.send({ cmd: 'static' }, 15000);
       if (resp?.ok && resp.data) {
+        const { isAdmin, omenRgbAvailable, ...hwFields } = resp.data;
         this.hardware = {
           ...this.hardware,
-          ...resp.data,
+          ...hwFields,
           lanIp: this.lanIp,
           port: this.port,
+        };
+        this.rgbHardware = {
+          supported: true,
+          isAdmin: Boolean(isAdmin),
+          wmiAvailable: Boolean(omenRgbAvailable),
         };
       }
     } catch (err) {

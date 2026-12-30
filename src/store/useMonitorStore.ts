@@ -69,6 +69,7 @@ interface MonitorState {
   visualMode: VisualMode;
   explodeAmount: number;
   rgbPreset: RgbPreset;
+  customRgbZones: [string, string, string, string];
   activeTab: MonitorTab;
   focusedPart: PartId;
   cameraResetNonce: number;
@@ -108,6 +109,7 @@ interface MonitorState {
   setVisualMode: (mode: VisualMode) => void;
   setExplodeAmount: (val: number) => void;
   setRgbPreset: (preset: RgbPreset) => void;
+  setCustomRgbZones: (zones: [string, string, string, string]) => void;
   setActiveTab: (tab: MonitorTab) => void;
   focusComponent: (part: PartId, switchTab?: MonitorTab) => void;
   resetCamera: () => void;
@@ -165,6 +167,7 @@ export const useMonitorStore = create<MonitorState>((set, get) => ({
   visualMode: 'luces',
   explodeAmount: 0,
   rgbPreset: 'spectrum',
+  customRgbZones: ['#38BDF8', '#818CF8', '#C084FC', '#EC4899'],
   activeTab: 'overview',
   focusedPart: 'overview',
   cameraResetNonce: 0,
@@ -242,7 +245,16 @@ export const useMonitorStore = create<MonitorState>((set, get) => ({
     }));
   },
   setExplodeAmount: (val) => set({ explodeAmount: Math.max(0, Math.min(1, val)) }),
-  setRgbPreset: (rgbPreset) => set({ rgbPreset }),
+  setRgbPreset: (rgbPreset) => {
+    const map: Record<RgbPreset, [string, string, string, string]> = {
+      spectrum: ['#38BDF8', '#818CF8', '#C084FC', '#EC4899'],
+      cyber: ['#06B6D4', '#22D3EE', '#3B82F6', '#60A5FA'],
+      crimson: ['#EF4444', '#F43F5E', '#EC4899', '#F97316'],
+      thermal: ['#7E22CE', '#EC4899', '#F97316', '#FEF08A'],
+    };
+    set({ rgbPreset, customRgbZones: map[rgbPreset] });
+  },
+  setCustomRgbZones: (customRgbZones) => set({ customRgbZones }),
   setActiveTab: (tab) => set({ activeTab: tab, focusedPart: TAB_TO_PART[tab] }),
   focusComponent: (part, switchTab) =>
     set((s) => ({
