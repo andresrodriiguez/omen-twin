@@ -210,6 +210,88 @@ function Refresh-BatteryFull {
   } catch {}
 }
 
+function Test-IsAdmin {
+  try {
+    $wp = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $wp.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  } catch {
+    return $false
+  }
+}
+
+function Test-OmenRgbWmi {
+  if (-not (Test-IsAdmin)) { return $false }
+  try {
+    $inst = Get-CimInstance -Namespace root\wmi -ClassName hpqBIntM -ErrorAction Stop | Select-Object -First 1
+    return ($null -ne $inst)
+  } catch {
+    return $false
+  }
+}
+
+function Set-OmenKeyboardZones([object[]]$zones) {
+  if (-not (Test-IsAdmin)) {
+    return @{
+      ok = $false
+      requiresAdmin = $true
+      error = "Requiere iniciar como Administrador (Iniciar-OmenTwin-Admin.bat) para controlar el teclado físico HP OMEN."
+    }
+  }
+  $bios = Get-WmiObject -Namespace root\wmi -Class hpqBIntM -ErrorAction Stop | Select-Object -First 1
+  if (-not $bios) {
+    return @{ ok = $false; error = "Interfaz WMI hpqBIntM no disponible en este equipo." }
+  }
+  $inClass = [wmiclass]'root\wmi:hpqBDataIn'
+  $sign = [byte[]][System.Text.Encoding]::ASCII.GetBytes('SECU')
+
+  # 1. GetColorTable (Command = 0x20009 / 131081, CommandType = 2)
+  $getIn = $inClass.CreateInstance()
+  $getIn.Sign = $sign
+  $getIn.Command = [uint32]131081
+  $getIn.CommandType = [uint32]2
+  $getIn.Size = [uint32]0
+  $getIn.hpqBData = New-Object byte[] 128
+
+  $getParams = $bios.GetMethodParameters('hpqBIOSInt128')
+  $getParams.InData = $getIn
+  $getOut = $bios.InvokeMethod('hpqBIOSInt128', $getParams, $null)
+  $outData = $getOut.OutData
+  if (-not $outData -or $outData.rwReturnCode -ne 0) {
+    $rc = if ($outData) { $outData.rwReturnCode } else { 'null' }
+    return @{ ok = $false; error = "BIOS GetColorTable devolvió código $rc" }
+  }
+
+  # 2. Modify 4 RGB zones starting at byte offset 25
+  $buf = New-Object byte[] 128
+  $src = [byte[]]$outData.Data
+  $copyLen = [Math]::Min(128, $src.Length)
+  [Array]::Copy($src, $buf, $copyLen)
+  for ($z = 0; $z -lt 4; $z++) {
+    $rgb = $zones[$z]
+    $buf[25 + $z * 3]     = [byte][Math]::Max(0, [Math]::Min(255, [int]$rgb[0]))
+    $buf[25 + $z * 3 + 1] = [byte][Math]::Max(0, [Math]::Min(255, [int]$rgb[1]))
+    $buf[25 + $z * 3 + 2] = [byte][Math]::Max(0, [Math]::Min(255, [int]$rgb[2]))
+  }
+
+  # 3. SetColorTable (Command = 131081, CommandType = 3)
+  $setIn = $inClass.CreateInstance()
+  $setIn.Sign = $sign
+  $setIn.Command = [uint32]131081
+  $setIn.CommandType = [uint32]3
+  $setIn.Size = [uint32]128
+  $setIn.hpqBData = $buf
+
+  $setParams = $bios.GetMethodParameters('hpqBIOSInt128')
+  $setParams.InData = $setIn
+  $setOut = $bios.InvokeMethod('hpqBIOSInt128', $setParams, $null)
+  $setData = $setOut.OutData
+  if (-not $setData -or $setData.rwReturnCode -ne 0) {
+    $rc = if ($setData) { $setData.rwReturnCode } else { 'null' }
+    return @{ ok = $false; error = "BIOS SetColorTable devolvió código $rc" }
+  }
+  return @{ ok = $true; appliedToHardware = $true }
+}
+
 function Emit-Json($obj) {
   $json = $obj | ConvertTo-Json -Compress -Depth 6
   [Console]::Out.WriteLine($json)
@@ -286,6 +368,8 @@ while ($true) {
             storage = $disks
             batteryDesignWh = $designWh
             osCaption = [string]$os.Caption
+            isAdmin = (Test-IsAdmin)
+            omenRgbAvailable = (Test-OmenRgbWmi)
           }
         }
       }
@@ -496,6 +580,17 @@ while ($true) {
         $muted = [bool]$req.value
         [OmenAudio]::SetMute($muted)
         Emit-Json @{ id = $id; ok = $true; muted = $muted }
+      }
+
+      'set_keyboard_rgb' {
+        $zones = @($req.zones)
+        if ($zones.Count -ne 4) {
+          Emit-Json @{ id = $id; ok = $false; error = "Se requieren exactamente 4 zonas RGB." }
+          continue
+        }
+        $res = Set-OmenKeyboardZones $zones
+        $res.id = $id
+        Emit-Json $res
       }
 
       'capture_screen' {

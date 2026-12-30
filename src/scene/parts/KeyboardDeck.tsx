@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { selectActiveFrame, useMonitorStore } from '../../store/useMonitorStore';
+import { writeTempToColor } from '../../utils/thermalColor';
 
 interface KeyLayoutItem {
   x: number;
@@ -29,7 +30,7 @@ function buildKeyLayout(): KeyLayoutItem[] {
     for (let i = 0; i < row.count; i++) {
       const x = startX + step * (i + 0.5);
       const zone = Math.min(3, Math.floor(((x - startX) / totalW) * 4));
-      keys.push({ x, z: row.z, w: step * 0.84, d: row.d, zone });
+      keys.push({ x, z: row.z, w: step * 0.78, d: row.d, zone });
     }
   }
   // Bottom row + spacebar
@@ -97,19 +98,27 @@ export function KeyboardDeck() {
       keyMatRef.current.depthWrite = keyMatRef.current.opacity > 0.5;
     }
 
-    const pal = ZONE_PALETTES[store.rgbPreset] ?? ZONE_PALETTES.spectrum;
+    const pal = store.customRgbZones;
+    const cpuTemp = frame?.cpu.tempC ?? 46;
+    const gpuTemp = frame?.gpu.tempC ?? 40;
     const loadBoost = frame ? frame.cpu.totalPct / 100 : 0.1;
     const t = state.clock.elapsedTime;
-    const glowFactor = mode === 'luces' ? 1.15 : mode === 'explosion' ? 0.85 : 0.22;
+    const glowFactor = mode === 'luces' ? 1.65 : mode === 'explosion' ? 1.25 : 0.3;
 
     for (let z = 0; z < 4; z++) {
       const mat = zoneRefs.current[z];
       if (!mat) continue;
-      colorTmp.set(pal[z]);
-      const wave = 0.72 + Math.sin(t * (1.8 + loadBoost * 3.0) - z * 0.9) * 0.28;
+      if (store.rgbPreset === 'thermal') {
+        const zoneTemp = z < 2 ? cpuTemp - (1 - z) * 4 : gpuTemp - (z - 2) * 4;
+        writeTempToColor(zoneTemp, colorTmp);
+      } else {
+        colorTmp.set(pal[z]);
+      }
+      const wave = 0.78 + Math.sin(t * (2.0 + loadBoost * 3.0) - z * 0.9) * 0.22;
       mat.emissive.lerp(colorTmp, dt);
-      mat.emissiveIntensity = glowFactor * wave * (0.85 + loadBoost * 0.5);
-      mat.opacity = isSeeThrough ? 0.18 : 0.9;
+      mat.color.lerp(colorTmp, dt);
+      mat.emissiveIntensity = glowFactor * wave * (0.9 + loadBoost * 0.45);
+      mat.opacity = isSeeThrough ? 0.22 : 0.95;
     }
   });
 
@@ -154,9 +163,9 @@ export function KeyboardDeck() {
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
           ref={keyMatRef}
-          color="#0F131C"
-          metalness={0.28}
-          roughness={0.48}
+          color="#0D1119"
+          metalness={0.3}
+          roughness={0.44}
         />
       </instancedMesh>
 

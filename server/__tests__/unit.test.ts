@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { AuthManager, isLoopbackAddress } from '../auth';
 import { pickBestLanIp, isLanCandidate } from '../network';
+import { normalizeZonesPayload, parseHexToRgb, RGB_PRESET_ZONES } from '../rgb';
 import { RulesEngine } from '../rules';
 import { filterBatteryRateWatts } from '../telemetry/collector';
 import { HistoryStore, MAX_HISTORY_SAMPLES } from '../telemetry/history';
@@ -142,4 +143,34 @@ function makeFrame(ts: number, cpuPct: number, gpuTempC: number, downMbps = 2): 
   }
 }
 
-console.log('ALL 6 BACKEND UNIT TEST SUITES PASSED');
+// 7. HP OMEN 4-zone RGB payload validation
+{
+  assert.deepStrictEqual(parseHexToRgb('#38BDF8'), [56, 189, 248]);
+  assert.strictEqual(parseHexToRgb('invalid'), null);
+  assert.deepStrictEqual(
+    normalizeZonesPayload(RGB_PRESET_ZONES.spectrum),
+    [
+      [56, 189, 248],
+      [129, 140, 248],
+      [192, 132, 252],
+      [236, 72, 153],
+    ],
+  );
+  assert.deepStrictEqual(
+    normalizeZonesPayload([
+      [300, -10, 128.4],
+      '#00ff00',
+      [0, 0, 255],
+      '#ffffff',
+    ]),
+    [
+      [255, 0, 128],
+      [0, 255, 0],
+      [0, 0, 255],
+      [255, 255, 255],
+    ],
+  );
+  assert.strictEqual(normalizeZonesPayload(['#fff', '#000', '#111']), null);
+}
+
+console.log('ALL 7 BACKEND UNIT TEST SUITES PASSED');

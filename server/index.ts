@@ -5,6 +5,7 @@ import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import { AuthManager, isLoopbackRequest } from './auth';
 import { detectLanIp, generateQrDataUrl } from './network';
+import { normalizeZonesPayload } from './rgb';
 import { TelemetryCollector } from './telemetry/collector';
 import type { InfoResponse, WsPayload } from './types';
 
@@ -36,6 +37,7 @@ async function bootstrap(): Promise<void> {
       qrDataUrl,
       sensorSource: latest?.sensorSource ?? 'standard',
       authRequired: true,
+      rgbHardware: collector.getRgbHardware(),
       ...(isLoopbackRequest(req) ? { pin: auth.getPin() } : {}),
     };
     res.json(payload);
@@ -129,6 +131,33 @@ async function bootstrap(): Promise<void> {
         return;
       }
       res.json({ ok: true, muted });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Error' });
+    }
+  });
+
+  app.post('/api/action/keyboard-rgb', auth.requirePinAuth, async (req, res) => {
+    const zones = normalizeZonesPayload(req.body?.zones);
+    if (!zones) {
+      res.status(400).json({ error: 'Se requieren 4 zonas RGB válidas (#RRGGBB o [r,g,b]).' });
+      return;
+    }
+    try {
+      const resp = await collector.ps.send({ cmd: 'set_keyboard_rgb', zones }, 6000);
+      if (!resp?.ok) {
+        if (resp?.requiresAdmin) {
+          res.json({
+            ok: false,
+            appliedToHardware: false,
+            requiresAdmin: true,
+            message: resp.error,
+          });
+          return;
+        }
+        res.status(500).json({ error: resp?.error || 'No se pudo actualizar el teclado RGB.' });
+        return;
+      }
+      res.json({ ok: true, appliedToHardware: true, zones });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Error' });
     }

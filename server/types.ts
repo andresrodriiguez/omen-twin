@@ -206,6 +206,12 @@ export interface WsPayload {
   alerts: AlertEvent[];
 }
 
+export interface RgbHardwareStatus {
+  supported: boolean;
+  isAdmin: boolean;
+  wmiAvailable: boolean;
+}
+
 export interface InfoResponse {
   hardware: HardwareInfo;
   localUrl: string;
@@ -213,5 +219,6 @@ export interface InfoResponse {
   qrDataUrl: string;
   sensorSource: 'standard' | 'lhm';
   authRequired: boolean;
+  rgbHardware: RgbHardwareStatus;
   pin?: string;
 }
