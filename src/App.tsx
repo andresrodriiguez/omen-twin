@@ -1,7 +1,14 @@
 import { OmenScene } from './scene/OmenScene';
 import { TopModeBar } from './components/TopModeBar';
+import { ReplayBar } from './components/ReplayBar';
 import { BottomSheet } from './components/BottomSheet';
 import { BottomNav } from './components/BottomNav';
+import { PinModal } from './components/PinModal';
+import { QrConnectModal } from './components/QrConnectModal';
+import { ScreenLightbox } from './components/ScreenLightbox';
+import { LhmGuideModal } from './components/LhmGuideModal';
+import { ConfirmModal } from './components/ConfirmModal';
+import { ToastBanner } from './components/ToastBanner';
 import { OverviewTab } from './components/tabs/OverviewTab';
 import { CpuRamTab } from './components/tabs/CpuRamTab';
 import { GpuTab } from './components/tabs/GpuTab';
@@ -21,8 +28,11 @@ export default function App() {
         <OmenScene />
       </div>
 
-      {/* Top mode switcher & utility badges */}
+      {/* Floating top mode switcher & utility badges */}
       <TopModeBar />
+
+      {/* Thermal Time-Lapse Replay scrubber */}
+      <ReplayBar />
 
       {/* Mobile Bottom Sheet / Desktop Right Glass Dock */}
       <BottomSheet>
@@ -35,6 +45,14 @@ export default function App() {
 
       {/* Floating Liquid Glass 5-tab pill navigation */}
       <BottomNav />
+
+      {/* Interactive overlays & security modals */}
+      <PinModal />
+      <QrConnectModal />
+      <ScreenLightbox />
+      <LhmGuideModal />
+      <ConfirmModal />
+      <ToastBanner />
     </div>
   );
 }
