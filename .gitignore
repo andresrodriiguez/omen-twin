@@ -1,0 +1,21 @@
+# Local configuration & generated PIN (never commit)
+.omen-twin-config.json
+
+# Rust build artifacts
+backend/target/
+
+# Frontend dependencies & build artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Environment & logs
+.env
+.env.*
+*.log
+
+# OS / Editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
